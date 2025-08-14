@@ -153,7 +153,7 @@ class FrozenCLIPTextEmbedder(nn.Module):
             param.requires_grad = False
 
     def forward(self, text):
-        tokens = clip.tokenize(text).to(self.device)
+        tokens = clip.tokenize(text, truncate=True).to(self.device)
         z = self.model.encode_text(tokens)
         if self.normalize:
             z = z / torch.linalg.norm(z, dim=1, keepdim=True)
@@ -324,4 +324,152 @@ class FrozenClipImagePatchEmbedder(nn.Module):
         x = torch.cat(img_feats, 1).float() + self.view_embedding
         x = rearrange(x, 'b v n c -> b (v n) c')
         x = self.linear(x)
+        return x
+
+
+import sys
+import os
+
+# 获取 LongCLIP 模型所在的路径
+longclip_path = "/data1/lishijie/stu/shiqi/code/Long-CLIP"
+
+# 将路径添加到 Python 模块搜索路径中
+sys.path.append(longclip_path)
+
+# 现在可以安全导入 longclip 相关代码
+from model import longclip
+
+class FrozenLongCLIPTextEmbedder(nn.Module):
+    """
+    Uses the LongCLIP transformer encoder for text embedding.
+    """
+
+    def __init__(self, model_path, device="cuda" if torch.cuda.is_available() else "cpu", max_length=77, n_repeat=1, normalize=True):
+        super().__init__()
+        self.device = device
+        self.model, _ = longclip.load(model_path, device=self.device)
+        self.max_length = max_length
+        self.n_repeat = n_repeat
+        self.normalize = normalize
+        self.freeze()
+
+    def freeze(self):
+        """Freezes the model parameters to prevent training updates."""
+        self.model.eval()
+        for param in self.model.parameters():
+            param.requires_grad = False
+
+    def forward(self, text):
+        """Encodes text into feature embeddings."""
+        tokens = longclip.tokenize(text, 248, True).to(self.device)
+        z = self.model.encode_text(tokens)
+        if self.normalize:
+            z = z / torch.linalg.norm(z, dim=1, keepdim=True)
+        return z
+
+    def encode(self, text):
+        """Encodes text and supports multiple repeats for augmented embeddings."""
+        z = self(text)
+        # print(f"LongCLIP embedding shape: {z.shape}")  # 添加调试信息
+        if z.ndim == 2:
+            z = z[:, None, :]
+        z = z.repeat(1, self.n_repeat, 1)
+        # print(f"Repeated LongCLIP embedding shape: {z.shape}")  # 添加调试信息
+        return z
+
+class FrozenLongCLIPTextFullEmbedder(nn.Module):
+    """
+    Uses the LongCLIP transformer encoder for text embedding.
+    """
+
+    def __init__(self, model_path, device="cuda" if torch.cuda.is_available() else "cpu", max_length=77, n_repeat=1, normalize=True):
+        super().__init__()
+        self.device = device
+        self.model, _ = longclip.load(model_path, device=self.device)
+        self.max_length = max_length
+        self.n_repeat = n_repeat
+        self.normalize = normalize
+        self.freeze()
+
+    def freeze(self):
+        """Freezes the model parameters to prevent training updates."""
+        self.model.eval()
+        for param in self.model.parameters():
+            param.requires_grad = False
+
+    def forward(self, text):
+        """Encodes text into feature embeddings."""
+        tokens = longclip.tokenize(text, 248, True).to(self.device)
+        z = self.model.encode_text_full(tokens)
+        if self.normalize:
+            z = z / torch.linalg.norm(z, dim=1, keepdim=True)
+        return z
+
+    def encode(self, text):
+        """Encodes text and supports multiple repeats for augmented embeddings."""
+        z = self(text)
+        # print(f"LongCLIP embedding shape: {z.shape}")  # 添加调试信息
+        if z.ndim == 2:
+            z = z[:, None, :]
+        z = z.repeat(1, self.n_repeat, 1)
+        # print(f"Repeated LongCLIP embedding shape: {z.shape}")  # 添加调试信息
+        return z
+
+
+import torch
+import torch.nn as nn
+import kornia
+from einops import rearrange
+from model import longclip  # 确保 longclip 正确导入
+
+class FrozenLongCLIPTextEmbedder2(nn.Module):
+    """
+    Uses the LongCLIP transformer encoder for text embedding.
+    """
+    def __init__(self, model_path, device="cuda" if torch.cuda.is_available() else "cpu", max_length=77, n_repeat=1, normalize=True):
+        super().__init__()
+        self.device = device
+        self.model, _ = longclip.load(model_path, device=self.device)
+        self.max_length = max_length
+        self.n_repeat = n_repeat
+        self.normalize = normalize
+        self.freeze()
+
+    def freeze(self):
+        """Freezes the model parameters to prevent training updates."""
+        self.model.eval()
+        for param in self.model.parameters():
+            param.requires_grad = False
+
+    def encode(self, text):
+        """Encodes text into feature embeddings."""
+        tokens = longclip.tokenize(text, 248, True).to(self.device)
+        z = self.model.encode_text(tokens)
+        if self.normalize:
+            z = z / torch.linalg.norm(z, dim=1, keepdim=True)
+        return z
+
+class FrozenLongCLIPMultiTextEmbedder(FrozenLongCLIPTextEmbedder2):
+    """
+    Uses the LongCLIP text encoder with multi-text input.
+    """
+    def __init__(self, model_path, num_views=1, text_dim=768, out_dim=512, device='cuda', key='text'):
+        super().__init__(model_path, device)
+        self.num_views = num_views
+        self.key = key
+        self.linear = nn.Linear(text_dim, out_dim)
+        self.view_embedding = nn.Parameter(text_dim ** -0.5 * torch.randn((1, num_views, text_dim)))
+    
+    def forward(self, x):
+        """Encodes multiple text inputs and processes with view embedding."""
+        if isinstance(x, dict):
+            x = x[self.key]
+        elif isinstance(x, torch.Tensor) and x.ndim == 3:
+            x = self.linear(x)
+            return x
+
+        with torch.no_grad():
+            text_feats = [self.encode(txt)[:, None] for txt in x]
+            x = torch.cat(text_feats, dim=1).float() + self.view_embedding
+        x = self.linear(x)  # 线性层是可训练的
         return x

@@ -17,7 +17,7 @@ from PIL import Image
 from lidm.models.diffusion.ddim import DDIMSampler
 from lidm.utils.misc_utils import instantiate_from_config, set_seed, count_params
 from lidm.utils.lidar_utils import range2pcd
-from lidm.eval.eval_utils import evaluate
+# from lidm.eval.eval_utils import evaluate
 
 DATASET2METRICS = {'kitti': ['frid', 'fsvd', 'fpvd', 'jsd', 'mmd'], 'nuscenes': ['fsvd', 'fpvd', 'jsd', 'mmd']}
 DATASET2TYPE = {'kitti': '64', 'nuscenes': '32'}
@@ -276,7 +276,7 @@ def load_model_from_config(config, sd):
 def load_model(config, ckpt):
     if ckpt:
         print(f"Loading model from {ckpt}")
-        pl_sd = torch.load(ckpt, map_location="cpu")
+        pl_sd = torch.load(ckpt, map_location="cpu", weights_only=False)
         global_step = pl_sd["global_step"]
     else:
         pl_sd = {"state_dict": None}

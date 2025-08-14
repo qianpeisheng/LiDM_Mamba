@@ -93,7 +93,7 @@ class KITTIBase(DatasetBase):
 class SemanticKITTIBase(KITTIBase):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        assert self.condition_key in ['segmentation']  # for segmentation input only
+        assert self.condition_key in ['segmentation', 'text'], f"Unsupported condition_key: {self.condition_key}"
         self.label2rgb = LABEL2RGB
 
     def prepare_data(self):

@@ -329,9 +329,11 @@ class Model(nn.Module):
 
     def load_pretrained_weights(self, path):
         w_dict = torch.load(path + "/backbone",
+        # w_dict = torch.load(path + "/backbone/data.pkl",
                             map_location=lambda storage, loc: storage)
         self.backbone.load_state_dict(w_dict, strict=True)
         w_dict = torch.load(path + "/segmentation_decoder",
+        # w_dict = torch.load(path + "/segmentation_decoder/data.pkl",
                             map_location=lambda storage, loc: storage)
         self.decoder.load_state_dict(w_dict, strict=True)
 

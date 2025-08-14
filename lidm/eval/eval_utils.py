@@ -11,7 +11,6 @@ import numpy as np
 from scipy.spatial.distance import jensenshannon
 from tqdm import tqdm
 
-from . import OUTPUT_TEMPLATE
 from .metric_utils import compute_logits, compute_pairwise_cd, \
     compute_pairwise_emd, pcd2bev_sum, compute_pairwise_cd_batch, pcd2bev_bin
 from .fid_score import calculate_frechet_distance
@@ -50,7 +49,7 @@ def compute_cd(reference, samples):
         d = compute_pairwise_cd(x, y)
         results.append(d)
     score = sum(results) / len(results)
-    print(OUTPUT_TEMPLATE.format('CD  ', score))
+    print(f'CD   : {score:.6f}')
 
 
 def compute_emd(reference, samples):
@@ -64,7 +63,7 @@ def compute_emd(reference, samples):
         d = compute_pairwise_emd(x, y)
         results.append(d)
     score = sum(results) / len(results)
-    print(OUTPUT_TEMPLATE.format('EMD ', score))
+    print(f'EMD  : {score:.6f}')
 
 
 def compute_mmd(reference, samples, data, dist='cd', verbose=True):
@@ -81,7 +80,7 @@ def compute_mmd(reference, samples, data, dist='cd', verbose=True):
         dists = compute_dist_func(r, samples)
         results.append(min(dists))
     score = sum(results) / len(results)
-    print(OUTPUT_TEMPLATE.format('MMD ', score))
+    print(f'MMD  : {score:.6f}')
 
 
 def compute_jsd(reference, samples, data):
@@ -94,7 +93,7 @@ def compute_jsd(reference, samples, data):
     reference = (reference / np.sum(reference)).flatten()
     samples = (samples / np.sum(samples)).flatten()
     score = jensenshannon(reference, samples)
-    print(OUTPUT_TEMPLATE.format('JSD ', score))
+    print(f'JSD  : {score:.6f}')
 
 
 def compute_fd(reference, samples):
@@ -112,7 +111,7 @@ def compute_frid(reference, samples, data):
     print('Evaluating (FRID) ...')
     gt_logits, samples_logits = compute_logits(data, 'range', reference, samples)
     score = compute_fd(gt_logits, samples_logits)
-    print(OUTPUT_TEMPLATE.format('FRID', score))
+    print(f'FRID : {score:.6f}')
 
 
 def compute_fsvd(reference, samples, data):
@@ -123,7 +122,7 @@ def compute_fsvd(reference, samples, data):
     print('Evaluating (FSVD) ...')
     gt_logits, samples_logits = compute_logits(data, 'voxel', reference, samples)
     score = compute_fd(gt_logits, samples_logits)
-    print(OUTPUT_TEMPLATE.format('FSVD', score))
+    print(f'FSVD : {score:.6f}')
 
 
 def compute_fpvd(reference, samples, data):
@@ -134,5 +133,4 @@ def compute_fpvd(reference, samples, data):
     print('Evaluating (FPVD) ...')
     gt_logits, samples_logits = compute_logits(data, 'point_voxel', reference, samples)
     score = compute_fd(gt_logits, samples_logits)
-    print(OUTPUT_TEMPLATE.format('FPVD', score))
-
+    print(f'FPVD : {score:.6f}')

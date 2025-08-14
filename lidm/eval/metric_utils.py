@@ -13,16 +13,51 @@ import torch
 
 from . import build_model, VOXEL_SIZE, MODALITY2MODEL, MODAL2BATCHSIZE, DATASET_CONFIG, AGG_TYPE, NUM_SECTORS, \
     TYPE2DATASET, DATA_CONFIG
+import sys
+import os
+
+# 📌 获取 `lidm` 目录的上级路径
+lidm_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+sys.path.append(lidm_root)  # 🚀 添加 `lidm` 目录到 Python 路径
+
+from torchsparse import SparseTensor, PointTensor
+from torchsparse.utils.collate import sparse_collate_fn
+# from lidm.modules.chamfer3D.dist_chamfer_3D import chamfer_3DDist
+# from lidm.modules.chamfer2D.dist_chamfer_2D import chamfer_2DDist
+# from lidm.modules.emd.emd_module import emdModule
+# ✅ Correct import paths
+try:
+    from .modules.chamfer3D.dist_chamfer_3D import chamfer_3DDist
+except ImportError:
+    try:
+        # Fallback: try the global installation
+        from chamfer_3D import chamfer_3DDist
+        print("Using globally installed chamfer_3D module")
+    except ImportError:
+        print("Warning: chamfer_3DDist not available")
+        chamfer_3DDist = None
 
 try:
-    from torchsparse import SparseTensor, PointTensor
-    from torchsparse.utils.collate import sparse_collate_fn
-    from .modules.chamfer3D.dist_chamfer_3D import chamfer_3DDist
-    from .modules.chamfer2D.dist_chamfer_2D import chamfer_2DDist
+    from .modules.chamfer2D.dist_chamfer_2D import chamfer_2DDist  
+except ImportError:
+    print("Warning: chamfer_2DDist not available")
+    chamfer_2DDist = None
+
+try:
     from .modules.emd.emd_module import emdModule
-except:
-    print(
-        'To install torchsparse 1.4.0, please refer to https://github.com/mit-han-lab/torchsparse/tree/74099d10a51c71c14318bce63d6421f698b24f24')
+except ImportError:
+    print("Warning: emdModule not available")
+    emdModule = None
+
+# try:
+#     from torchsparse import SparseTensor, PointTensor
+#     from torchsparse.utils.collate import sparse_collate_fn
+#     from lidm.modules.chamfer3D.dist_chamfer_3D import chamfer_3DDist
+#     from lidm.modules.chamfer2D.dist_chamfer_2D import chamfer_2DDist
+#     from lidm.modules.emd.emd_module import emdModule
+# except:
+#     print(
+#         'To install torchsparse 1.4.0, please refer to https://github.com/mit-han-lab/torchsparse/tree/74099d10a51c71c14318bce63d6421f698b24f24')
 
 
 def ravel_hash(x: np.ndarray) -> np.ndarray:

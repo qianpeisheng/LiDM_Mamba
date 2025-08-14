@@ -9,18 +9,23 @@ import os
 
 import torch
 import yaml
+import sys
+# 📌 获取 `lidm` 目录的上级路径
+lidm_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+sys.path.append(lidm_root)  # 🚀 添加 `lidm` 目录到 Python 路径
 
 from lidm.utils.misc_utils import dict2namespace
-from ..modules.rangenet.model import Model as rangenet
+from lidm.modules.rangenet.model import Model as rangenet
 
 try:
-    from ..modules.spvcnn.model import Model as spvcnn
-    from ..modules.minkowskinet.model import Model as minkowskinet
+    from lidm.modules.spvcnn.model import Model as spvcnn
+    from lidm.modules.minkowskinet.model import Model as minkowskinet
 except:
     print('To install torchsparse 1.4.0, please refer to https://github.com/mit-han-lab/torchsparse/tree/74099d10a51c71c14318bce63d6421f698b24f24')
 
 # user settings
-DEFAULT_ROOT = './pretrained_weights'
+# DEFAULT_ROOT = '/data1/lishijie/stu/shiqi/code/LiDAR-Diffusion/lidm/eval/pretrained_weights' # not used
+DEFAULT_ROOT = '/nas/shijie/canele6/lishijie/stu/shiqi/code/LiDAR-Diffusion/lidm/eval/pretrained_weights'
 MODAL2BATCHSIZE = {'range': 100, 'voxel': 50, 'point_voxel': 25}
 OUTPUT_TEMPLATE = 50 * '-' + '\n|' + 16 * ' ' + '{}:{:.4E}' + 17 * ' ' + '|\n' + 50 * '-'
 
