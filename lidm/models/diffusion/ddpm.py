@@ -43,7 +43,7 @@ def uniform_on_device(r1, r2, shape, device):
 class DDPM(pl.LightningModule):
     # classic DDPM with Gaussian diffusion, in image space
     def __init__(self,
-                 unet_config,
+                 diff_model_config,
                  timesteps=1000,
                  beta_schedule="linear",
                  loss_type="l2",
@@ -85,7 +85,7 @@ class DDPM(pl.LightningModule):
         self.image_size = image_size  # try conv?
         self.channels = channels
         self.use_positional_encodings = use_positional_encodings
-        self.model = DiffusionWrapper(unet_config, conditioning_key)
+        self.model = DiffusionWrapper(diff_model_config, conditioning_key)
         count_params(self.model, verbose=True)
         self.use_ema = use_ema
         if self.use_ema:
@@ -673,7 +673,11 @@ class LatentDiffusion(DDPM):
                 elif cond_key in ['class_label']:
                     xc = batch
                 else:
-                    xc = super().get_input(batch, cond_key).to(self.device)
+                    result = super().get_input(batch, cond_key)
+                    if isinstance(result, list):
+                        xc = [x.to(self.device) if hasattr(x, "to") else x for x in result]
+                    else:
+                        xc = result.to(self.device)
             else:
                 xc = x
             # if bs is not None:

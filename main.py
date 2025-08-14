@@ -28,7 +28,6 @@ warnings.filterwarnings("ignore", category=UserWarning)
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 warnings.filterwarnings("ignore", category=LightningDeprecationWarning)
 
-
 def get_parser(**parser_kwargs):
     def str2bool(v):
         if isinstance(v, bool):
@@ -558,6 +557,7 @@ if __name__ == "__main__":
         if 'autoencoder' in config.model.target:
             config.model.params.lossconfig.params.dataset_config = config.data.params.dataset
         model = instantiate_from_config(config.model)
+        model.float()
 
         # trainer and callbacks
         trainer_kwargs = dict()
@@ -583,7 +583,7 @@ if __name__ == "__main__":
                 }
             },
         }
-        default_logger_cfg = default_logger_cfgs["wandb"]
+        default_logger_cfg = default_logger_cfgs["testtube"] #rsq
         if "logger" in lightning_config:
             logger_cfg = lightning_config.logger
         else:
@@ -593,19 +593,31 @@ if __name__ == "__main__":
 
         # model checkpoint - use TrainResult/EvalResult(checkpoint_on=metric) to
         # specify which metric is used to determine best models
+        # default_modelckpt_cfg = {
+        #     "target": "pytorch_lightning.callbacks.ModelCheckpoint",
+        #     "params": {
+        #         "dirpath": ckptdir,
+        #         "filename": "{epoch:06}",
+        #         "verbose": True,
+        #         "save_last": True,
+        #     }
+        # }
         default_modelckpt_cfg = {
             "target": "pytorch_lightning.callbacks.ModelCheckpoint",
             "params": {
-                "dirpath": ckptdir,
-                "filename": "{epoch:06}",
+                "dirpath": ckptdir,  # ✅ 自定义路径
+                "filename": "epoch={epoch:06d}",  # ✅ 自定义命名
+                "every_n_epochs": 50,             # ✅ 每 50 个 epoch 保存一次
+                "save_top_k": -1,                 # ✅ 保存所有
+                "save_last": False,               # ✅ 不保存 last.ckpt
+                "save_weights_only": True,        # ✅ 只保存权重
                 "verbose": True,
-                "save_last": True,
             }
         }
         if hasattr(model, "monitor"):
             print(f"Monitoring {model.monitor} as checkpoint metric.")
             default_modelckpt_cfg["params"]["monitor"] = model.monitor
-            default_modelckpt_cfg["params"]["save_top_k"] = 3
+            # default_modelckpt_cfg["params"]["save_top_k"] = 3
 
         if "modelcheckpoint" in lightning_config:
             modelckpt_cfg = lightning_config.modelcheckpoint
@@ -681,7 +693,7 @@ if __name__ == "__main__":
             callbacks_cfg.ignore_keys_callback.params['ckpt_path'] = trainer_opt.resume_from_checkpoint
         elif 'ignore_keys_callback' in callbacks_cfg:
             del callbacks_cfg['ignore_keys_callback']
-
+        
         trainer_kwargs["callbacks"] = [instantiate_from_config(callbacks_cfg[k]) for k in callbacks_cfg]
         # trainer_kwargs["progress_bar_refresh_rate"] = 0 if opt.train else None  # prevent redundant logs in wandb
         # trainer_kwargs["plugins"] = DDPPlugin(find_unused_parameters=False)  # prevent warning of "no unused params"
